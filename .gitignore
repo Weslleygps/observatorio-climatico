@@ -8,7 +8,7 @@ __pycache__/
 *.pyc
 
 # Banco de dados gerado
-dados/*.duckdb
+dados/observatorio_backup.duckdb
 dados/*.wal
 
 # Arquivos temporários

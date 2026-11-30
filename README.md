@@ -1,4 +1,5 @@
 
+
 # Observatório Climático Local
 
 Projeto Integrador Extensionista 2 – Ciência de Dados
@@ -14,40 +15,51 @@ Estudantes e professores da comunidade escolar de Caçapava (SP).
 
 ## Objetivo
 
-Analisar o comportamento histórico da temperatura, precipitação e umidade relativa em Caçapava, contribuindo para o planejamento de atividades ao ar livre e para a conscientização sobre o clima local.
+Analisar o comportamento histórico da temperatura, precipitação e umidade relativa do ar em Caçapava-SP, contribuindo para o planejamento de atividades ao ar livre e para a conscientização sobre o clima local.
 
 ## Fonte dos dados
 
 Open-Meteo Historical Weather API:
+
 https://open-meteo.com/en/docs/historical-weather-api
 
-Os dados são históricos e provenientes de modelos meteorológicos, não devendo ser apresentados como medições diretas de uma estação meteorológica local.
+Os dados são históricos e provenientes de modelos meteorológicos. Portanto, representam estimativas para as coordenadas selecionadas, não medições diretas de uma estação meteorológica local.
 
-## Recorte
+## Localização e período
 
-- Localidade: Caçapava (SP).
-- Coordenadas: latitude -23.10 e longitude -45.71 (aproximadas).
-- Período: 30 dias consecutivos, conforme configurado em coleta.py.
+- Município: Caçapava – SP.
+- Latitude: -23.10.
+- Longitude: -45.71.
+- Fuso horário: America/Sao_Paulo.
+- Período analisado: 20/10/2026 a 18/11/2026.
+- Total: 30 registros diários.
+
+## Variáveis analisadas
+
 - Temperatura média diária (°C).
+- Temperatura máxima diária (°C).
 - Precipitação diária acumulada (mm).
 - Umidade relativa média diária (%).
+- Umidade relativa mínima diária (%).
 
-## Tecnologias
+## Tecnologias utilizadas
 
-- Python
-- Requests
-- pandas
-- DuckDB
-- SQL
-- Git e GitHub
+- Python.
+- Requests.
+- pandas.
+- DuckDB.
+- SQL.
+- Streamlit.
+- Git e GitHub.
 
-## Estrutura
+## Estrutura do projeto
 
 ```text
 observatorio-climatico/
 ├── coleta.py
 ├── banco.py
 ├── analisar.py
+├── app.py
 ├── consultas.sql
 ├── requirements.txt
 ├── README.md
@@ -92,78 +104,98 @@ Instale as dependências:
 python -m pip install -r requirements.txt
 ```
 
-## Execução
+## Execução do projeto
 
-1. Configure as datas de 30 dias em coleta.py.
-2. Execute a coleta:
+Execute os arquivos na seguinte ordem:
+
+### 1. Coleta dos dados
 
 ```bash
 python coleta.py
 ```
 
-3. Trate os dados e gere o banco:
+Os dados são obtidos da API Open-Meteo e armazenados em formato JSON na pasta `dados/brutos/`.
+
+### 2. Tratamento e armazenamento
 
 ```bash
 python banco.py
 ```
 
-4. Execute as análises:
+Os dados são tratados com pandas, validados e armazenados em:
+
+- CSV: `dados/tratados/clima_tratado.csv`.
+- DuckDB: `dados/observatorio.duckdb`.
+
+### 3. Análise dos dados
 
 ```bash
 python analisar.py
 ```
 
-## Indicadores
+Executa consultas SQL para apresentar os indicadores e comparações climáticas do período.
 
-- Temperatura média do período (°C).
-- Precipitação acumulada no período (mm).
-- Umidade relativa média do período (%).
+### 4. Dashboard interativo
+
+```bash
+streamlit run app.py
+```
+
+O dashboard apresenta os indicadores e gráficos climáticos em uma interface interativa.
+
+## Indicadores e análises
+
+O projeto apresenta:
+
+- Temperatura média do período.
+- Maior temperatura máxima diária.
+- Precipitação acumulada.
+- Umidade relativa média.
+- Menor umidade relativa mínima diária.
+- Quantidade de dias com precipitação igual ou superior a 1 mm.
+- Quantidade de dias com precipitação igual ou superior a 10 mm.
+- Quantidade de dias sem precipitação.
+- Comparação entre dias chuvosos e secos.
+
+Para a comparação, considera-se chuvoso o dia com precipitação igual ou superior a 1 mm. Esse é um critério de análise adotado no projeto, não um alerta meteorológico oficial.
+
+## Dashboard
+
+O dashboard desenvolvido com Streamlit apresenta:
+
+- Indicadores climáticos do período.
+- Filtro por intervalo de datas.
+- Gráfico de temperatura média e máxima.
+- Gráfico de precipitação diária.
+- Gráfico de umidade relativa média e mínima.
+- Comparação entre dias chuvosos e secos.
+- Tabela com os registros diários.
 
 ## Limitações
 
-Os dados são provenientes de modelos meteorológicos históricos. Eles representam estimativas para a região e não necessariamente medições diretas em uma estação localizada no município.
+Os dados são provenientes de modelos meteorológicos históricos da Open-Meteo e representam estimativas para as coordenadas selecionadas.
 
-A análise descreve o período selecionado e não constitui previsão meteorológica.
+Os resultados não devem ser interpretados como medições diretas de uma estação meteorológica local.
 
-## Status
+A análise descreve exclusivamente o período selecionado e não constitui previsão meteorológica.
 
-## Status
+Os critérios de classificação de dias chuvosos são utilizados para fins de análise e não substituem orientações de órgãos oficiais de meteorologia e Defesa Civil.
+
+## Documentação da AE2
+
+Os documentos, o diagrama do fluxo e o wireframe do dashboard estão disponíveis em:
+
+`docs/escopo-1/AE2-2/`
+
+## Status do projeto
 
 - [x] Ambiente configurado.
 - [x] Coleta de dados.
 - [x] Tratamento e validação.
-- [x] Banco DuckDB.
+- [x] Armazenamento em DuckDB.
 - [x] Consultas SQL e indicadores.
 - [x] Relatório técnico da AE1.
 - [x] Planejamento técnico da AE2.
-- [ ] Implementação do dashboard em Streamlit.
-
-
-      
-## AE2 – Desenho da solução
-
-Esta etapa apresenta o planejamento técnico do Observatório Climático Local.
-
-**Localidade:** Caçapava – SP
-
-**Período:** 20/10/2026 a 18/11/2026
-
-**Variáveis:**
-- Temperatura média diária (°C)
-- Precipitação diária (mm)
-- Umidade relativa média (%)
-
-**Tecnologias:**
-- Open-Meteo API
-- Python e Requests
-- pandas
-- DuckDB e SQL
-- Streamlit
-- GitHub
-
-**Documentação da AE2:**
-
-Os documentos, o diagrama do fluxo e o wireframe estão disponíveis em:
-
-`docs/escopo-1/AE2-2/`
-
+- [x] Dashboard desenvolvido em Streamlit.
+- [x] Gráficos e indicadores implementados.
+- [x] Documentação técnica atualizada.

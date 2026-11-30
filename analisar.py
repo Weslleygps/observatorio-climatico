@@ -1,63 +1,115 @@
 
+
 import duckdb
 
-conexao = duckdb.connect(
-    "dados/observatorio.duckdb",
-    read_only=True
-)
+ARQUIVO_BANCO = "dados/observatorio.duckdb"
+CIDADE = "Caçapava - SP"
 
-print("\n1. INDICADORES DO PERÍODO")
+def executar_consulta(conexao, titulo, sql):
+    print(f"\n{'=' * 65}")
+    print(titulo)
+    print("=" * 65)
 
-print(conexao.execute("""
-    SELECT
-        ROUND(AVG(temperatura_media_c), 2)
-            AS temperatura_media,
-        ROUND(SUM(precipitacao_mm), 2)
-            AS precipitacao_total,
-        ROUND(AVG(umidade_relativa_media_pct), 2)
-            AS umidade_media
-    FROM clima_diario
-    WHERE cidade = 'Caçapava - SP'
-""").df().to_string(index=False))
+    resultado = conexao.execute(sql, [CIDADE]).df()
+
+    if resultado.empty:
+        print("Nenhum resultado encontrado.")
+    else:
+        print(resultado.to_string(index=False))
 
 
-print("\n2. DIAS MAIS CHUVOSOS")
+def main():
+    conexao = duckdb.connect(ARQUIVO_BANCO, read_only=True)
 
-print(conexao.execute("""
-    SELECT data, precipitacao_mm
-    FROM clima_diario
-    WHERE cidade = 'Caçapava - SP'
-    ORDER BY precipitacao_mm DESC
-    LIMIT 5
-""").df().to_string(index=False))
+    try:
+        executar_consulta(
+            conexao,
+            "1. INDICADORES GERAIS DO PERÍODO",
+            """
+            SELECT
+                ROUND(AVG(temperatura_media_c), 2) AS temperatura_media_c,
+                ROUND(MAX(temperatura_maxima_c), 2) AS maior_temperatura_maxima_c,
+                ROUND(SUM(precipitacao_mm), 2) AS precipitacao_total_mm,
+                ROUND(AVG(umidade_relativa_media_pct), 2) AS umidade_media_pct,
+                ROUND(MIN(umidade_relativa_minima_pct), 2) AS menor_umidade_minima_pct
+            FROM clima_diario
+            WHERE cidade = ?
+            """
+        )
 
+        executar_consulta(
+            conexao,
+            "2. FREQUÊNCIA DE DIAS CHUVOSOS",
+            """
+            SELECT
+                COUNT(*) FILTER (WHERE precipitacao_mm >= 1) AS dias_com_chuva_1mm,
+                COUNT(*) FILTER (WHERE precipitacao_mm >= 10) AS dias_com_chuva_10mm,
+                COUNT(*) FILTER (WHERE precipitacao_mm = 0) AS dias_sem_chuva
+            FROM clima_diario
+            WHERE cidade = ?
+            """
+        )
 
-print("\n3. MAIOR TEMPERATURA MÉDIA DIÁRIA")
+        executar_consulta(
+            conexao,
+            "3. CINCO DIAS COM MAIOR TEMPERATURA MÁXIMA",
+            """
+            SELECT data, temperatura_maxima_c
+            FROM clima_diario
+            WHERE cidade = ?
+            ORDER BY temperatura_maxima_c DESC
+            LIMIT 5
+            """
+        )
 
-print(conexao.execute("""
-    SELECT data, temperatura_media_c
-    FROM clima_diario
-    WHERE cidade = 'Caçapava - SP'
-    ORDER BY temperatura_media_c DESC
-    LIMIT 1
-""").df().to_string(index=False))
+        executar_consulta(
+            conexao,
+            "4. CINCO DIAS COM MAIOR PRECIPITAÇÃO",
+            """
+            SELECT data, precipitacao_mm
+            FROM clima_diario
+            WHERE cidade = ?
+            ORDER BY precipitacao_mm DESC
+            LIMIT 5
+            """
+        )
 
+        executar_consulta(
+            conexao,
+            "5. COMPARAÇÃO ENTRE DIAS CHUVOSOS E SECOS",
+            """
+            SELECT
+                CASE
+                    WHEN precipitacao_mm >= 1 THEN 'Dia chuvoso'
+                    ELSE 'Dia seco'
+                END AS classificacao,
+                COUNT(*) AS quantidade_dias,
+                ROUND(AVG(temperatura_maxima_c), 2) AS temperatura_maxima_media_c,
+                ROUND(AVG(umidade_relativa_media_pct), 2) AS umidade_media_pct
+            FROM clima_diario
+            WHERE cidade = ?
+            GROUP BY classificacao
+            ORDER BY classificacao
+            """
+        )
 
-print("\n4. RELAÇÃO ENTRE UMIDADE E PRECIPITAÇÃO")
-
-print(conexao.execute("""
-    SELECT
-        ROUND(
-            CORR(
+        executar_consulta(
+            conexao,
+            "6. EVOLUÇÃO DIÁRIA DA UMIDADE",
+            """
+            SELECT
+                data,
                 umidade_relativa_media_pct,
-                precipitacao_mm
-            ), 3
-        ) AS correlacao
-    FROM clima_diario
-    WHERE cidade = 'Caçapava - SP'
-      AND umidade_relativa_media_pct IS NOT NULL
-      AND precipitacao_mm IS NOT NULL
-""").df().to_string(index=False))
+                umidade_relativa_minima_pct
+            FROM clima_diario
+            WHERE cidade = ?
+            ORDER BY data
+            """
+        )
+
+    finally:
+        conexao.close()
 
 
-conexao.close()
+if __name__ == "__main__":
+    main()
